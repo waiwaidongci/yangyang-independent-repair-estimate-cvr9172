@@ -1,2 +1,2 @@
 """Versioned configuration, live sources, decisions and attribution."""
-__all__ = ['dispatch', 'editions', 'events', 'live_sources', 'strategy']
+__all__ = ['archive', 'dispatch', 'editions', 'events', 'inquiries', 'live_sources', 'strategy']

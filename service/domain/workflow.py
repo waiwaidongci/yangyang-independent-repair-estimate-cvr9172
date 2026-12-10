@@ -1,5 +1,5 @@
 """Wire the operator's actions to publication, input, and exposure transactions."""
-from . import dispatch, editions, events, live_sources, strategy
+from . import archive, dispatch, editions, events, live_sources, strategy
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     live_sources.configure(db)
     dispatch.configure(db)
     events.configure(db)
+    archive.configure(db)
 
 
 def publish(db, data):
@@ -65,8 +66,14 @@ ACTIONS = {
     'read-feedback-summary': lambda db, data: events.summary(db, data, strategy),
     'unresolved-feedback': lambda db, data: events.unresolved(db, data, strategy),
     'sample-outcomes': lambda db, data: events.sample(db, data, strategy),
+    'open-archive-ticket': archive.open_ticket,
+    'accept-archive-inquiry': archive.accept_inquiry,
+    'answer-archive-inquiry': archive.answer_inquiry,
+    'correct-archive-ticket': archive.correct_ticket,
+    'read-archive-ticket': archive.read_ticket,
 }
 if strategy.SHADOW:
     ACTIONS['mirror-search-query'] = lambda db, data: dispatch.mirror(db, data, strategy)
 
 REPLAY_ACTIONS = {strategy.ACTIONS[action] for action in ('stage', 'publish', 'bind', 'observe', 'feedback')}
+REPLAY_ACTIONS.update(archive.ACTIONS[:4])

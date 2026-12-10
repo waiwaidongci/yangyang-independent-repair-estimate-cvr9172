@@ -46,6 +46,8 @@ service/             业务服务包
     editions.py        Prepare an immutable candidate edition and compare-and-swap its active head.
     events.py          Attribute feedback and report bounded samples by publication epoch.
     live_sources.py    Keep an ordered live feed with quarantined payloads and source binding epochs.
+    inquiries.py       整批认单情形的自适应询问决策树、精确分数与帕累托费用前沿（纯计算）。
+    archive.py         查档单持久化：共用单号、接件/答复/更正、费用上限与幂等回读。
     strategy.py        Decision inputs, operator previews, and the service-specific policy.
     workflow.py        Wire the operator's actions to publication, input, and exposure transactions.
 tests/               领域规则、持久化、HTTP 与 CLI 的回归测试
@@ -62,5 +64,6 @@ Makefile             test、demo 和 run 快捷命令
 ## 操作资料
 
 - [HTTP 接口](docs/API.md)与[HTTP 示例请求](examples/actions.http)
+- [查档单业务口径](docs/ARCHIVE.md)
 - [端到端演示](docs/SCENARIO.md)
 - [备份与恢复](docs/OPERATIONS.md)

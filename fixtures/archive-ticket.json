@@ -1,0 +1,31 @@
+{
+  "ticket": "demo-ticket",
+  "max_cap": 4,
+  "boss_cap": 4,
+  "accountant_cap": 2,
+  "copies": ["a", "b"],
+  "scenarios": [
+    {"scenario": "dup", "weight": 8, "groups": [["a", "b"]], "statuses": ["received"]},
+    {"scenario": "indep_recv", "weight": 1, "groups": [["a"], ["b"]],
+     "statuses": ["received", "received"]},
+    {"scenario": "indep_split", "weight": 1, "groups": [["a"], ["b"]],
+     "statuses": ["received", "declined"]}
+  ],
+  "questions": [
+    {"question": "seal", "fee": 1, "copies": ["a"], "answers": [
+      {"answer": "same", "scenarios": ["dup"]},
+      {"answer": "different", "scenarios": ["indep_recv", "indep_split"]}]},
+    {"question": "roll", "fee": 3, "copies": ["a", "b"], "answers": [
+      {"answer": "d", "scenarios": ["dup"]},
+      {"answer": "r", "scenarios": ["indep_recv"]},
+      {"answer": "s", "scenarios": ["indep_split"]}]}
+  ],
+  "walkthrough": [
+    {"action": "accept-archive-inquiry", "data": {"ticket": "demo-ticket", "at": 100}},
+    {"action": "answer-archive-inquiry",
+     "data": {"ticket": "demo-ticket", "seq": 1, "at": 101, "answer": "different"}},
+    {"action": "accept-archive-inquiry", "data": {"ticket": "demo-ticket", "at": 102}},
+    {"action": "answer-archive-inquiry",
+     "data": {"ticket": "demo-ticket", "seq": 2, "at": 103, "answer": "s"}}
+  ]
+}

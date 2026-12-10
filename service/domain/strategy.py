@@ -108,13 +108,56 @@ def option(data):
 
 
 def observation(schema, data):
-    if schema not in (1, 2):
+    if schema not in (1, 2, 3):
         raise ValueError('Unsupported estimate cohort version')
     outcome = {key: integer_field(data, key, 10000) for key in ('sent', 'received', 'declined')}
-    outcome['awaiting'] = integer_field(data, 'awaiting', 10000) if schema == 2 else 0
-    outcome['unanswered'] = (integer_field(data, 'expired', 10000) if schema == 2
+    outcome['awaiting'] = integer_field(data, 'awaiting', 10000) if schema in (2, 3) else 0
+    outcome['unanswered'] = (integer_field(data, 'expired', 10000) if schema in (2, 3)
                              else outcome['sent'] - outcome['received'] - outcome['declined'])
+    if schema == 3:
+        # 同一报价的多联（原联、收件联抄件等）只能算一张独立报价。
+        return distinct_quote_counts(data, outcome)
     return outcome
+
+
+def distinct_quote_counts(data, raw_counts):
+    """按认联分组把联级计数折叠为独立报价级计数。
+
+    groups 给出每张独立报价包含哪些联，statuses 与 groups 一一对应，取值
+    received/declined/pending/expired。折叠后同一报价的多联只计一次；没有
+    认联信息时退回联级口径，保持旧帧行为不变。
+    """
+    groups = data.get('groups')
+    if groups is None:
+        return raw_counts
+    if not isinstance(groups, list) or not 1 <= len(groups) <= 10000:
+        raise ValueError('groups must contain 1–10000 quote groups')
+    statuses = data.get('statuses')
+    if not isinstance(statuses, list) or len(statuses) != len(groups):
+        raise ValueError('statuses must list one receipt status per quote group')
+    folded = {'sent': len(groups), 'received': 0, 'declined': 0,
+              'awaiting': 0, 'unanswered': 0}
+    status_key = {'received': 'received', 'declined': 'declined',
+                  'pending': 'awaiting', 'expired': 'unanswered'}
+    seen = set()
+    for group, status in zip(groups, statuses):
+        if not isinstance(group, list) or not group:
+            raise ValueError('each quote group must be a nonempty array')
+        for counterfoil in group:
+            if not isinstance(counterfoil, str) or not counterfoil:
+                raise ValueError('counterfoil identifiers must be nonempty text')
+            if counterfoil in seen:
+                raise ValueError('a counterfoil cannot belong to two quote groups')
+            seen.add(counterfoil)
+        if status not in status_key:
+            raise ValueError('quote status must be received, declined, pending or expired')
+        folded[status_key[status]] += 1
+    if folded['sent'] > raw_counts['sent']:
+        raise ValueError('distinct quotes cannot outnumber the reported counterfoils')
+    # 折叠后的独立报价仍须满足收件/谢绝/待回执/到期的互斥分区守恒。
+    if sum(folded[key] for key in ('received', 'declined', 'awaiting', 'unanswered')) != folded['sent']:
+        raise ValueError('folded quote statuses must partition every distinct quote')
+    return folded
 
 
 def context(data):
